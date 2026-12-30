@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EV Warranty Checker (NL/EU)</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            brand: {
+              dark: '#0f172a',
+              card: '#1e293b',
+              accent: '#10b981',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+    .progress-bar-fill {
+      transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s ease;
+    }
+    /* Custom subtle scrollbar for comparison table */
+    .table-scroll::-webkit-scrollbar {
+      height: 6px;
+    }
+    .table-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-emerald-200 selection:text-slate-900">
+
+  <!-- Top Dark Automotive Header -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30 shadow-md">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center shrink-0">
+          <!-- EV Shield Bolt SVG Icon -->
+          <svg class="w-6 h-6 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 4v5c0 5-3.5 8.5-7 9-3.5-.5-7-4-7-9V7l7-4z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 8l-3 5h3l-1 4 3-5h-3l1-4z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight leading-tight">EV Warranty Checker <span class="text-emerald-400 font-semibold text-sm sm:text-base">(NL/EU)</span></h1>
+          <p class="text-xs text-slate-400">Instant factory warranty lookup for used electric cars in the Netherlands</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 text-xs text-slate-300 bg-slate-800/80 border border-slate-700 px-3 py-1.5 rounded-full self-start sm:self-auto">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span>Reference date: <strong id="referenceDateLabel" class="text-white">Dec 2026</strong></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6 sm:space-y-8">
+
+    <!-- Main Grid: Inputs on Left, Instant Results on Right -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- INPUTS PANEL -->
+      <section class="lg:col-span-4 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-5 lg:sticky lg:top-24">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Vehicle Details</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Select brand, registration date & odometer km for instant results.</p>
+        </div>
+
+        <!-- Brand & Model Selector -->
+        <div class="space-y-1.5">
+          <label for="brandSearch" class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Brand / Model Group</label>
+          <input
+            type="text"
+            id="brandSearch"
+            placeholder="Filter brands (e.g., Kia, Tesla, ID.3)..."
+            class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none transition"
+          />
+          <select
+            id="brandSelect"
+            class="w-full px-3 py-2.5 text-sm font-medium rounded-xl border border-slate-300 bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none transition cursor-pointer"
+          ></select>
+        </div>
+
+        <!-- Year & Optional Month -->
+        <div class="grid grid-cols-2 gap-3">
+          <div class="space-y-1.5">
+            <label for="regYear" class="block text-xs font-semibold uppercase tracking-wider text-slate-600">First Reg. Year</label>
+            <select
+              id="regYear"
+              class="w-full px-3 py-2.5 text-sm font-medium rounded-xl border border-slate-300 bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none transition cursor-pointer"
+            ></select>
+          </div>
+          <div class="space-y-1.5">
+            <label for="regMonth" class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Month <span class="text-slate-400 normal-case font-normal">(opt.)</span></label>
+            <select
+              id="regMonth"
+              class="w-full px-3 py-2.5 text-sm font-medium rounded-xl border border-slate-300 bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none transition cursor-pointer"
+            ></select>
+          </div>
+        </div>
+
+        <!-- Odometer Mileage -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label for="mileageInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Odometer (km)</label>
+            <span id="mileageFormatted" class="text-xs font-semibold text-emerald-600">100,000 km</span>
+          </div>
+          <input
+            type="number"
+            id="mileageInput"
+            min="0"
+            max="500000"
+            step="1000"
+            value="100000"
+            class="w-full px-3.5 py-2.5 text-base font-semibold rounded-xl border border-slate-300 bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none transition"
+          />
+          <!-- Quick preset buttons -->
+          <div class="flex flex-wrap gap-1.5 pt-0.5">
+            <button type="button" data-km="50000" class="km-preset px-2.5 py-1 text-xs font-medium rounded-lg border border-slate-200 bg-slate-50 hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-700 transition">50k</button>
+            <button type="button" data-km="75000" class="km-preset px-2.5 py-1 text-xs font-medium rounded-lg border border-slate-200 bg-slate-50 hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-700 transition">75k</button>
+            <button type="button" data-km="100000" class="km-preset px-2.5 py-1 text-xs font-medium rounded-lg border border-slate-200 bg-slate-50 hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-700 transition">100k</button>
+            <button type="button" data-km="125000" class="km-preset px-2.5 py-1 text-xs font-medium rounded-lg border border-slate-200 bg-slate-50 hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-700 transition">125k</button>
+            <button type="button" data-km="150000" class="km-preset px-2.5 py-1 text-xs font-medium rounded-lg border border-slate-200 bg-slate-50 hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-700 transition">150k</button>
+          </div>
+        </div>
+
+        <!-- Primary Check Button -->
+        <button
+          type="button"
+          id="checkBtn"
+          class="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white text-sm font-semibold shadow-sm transition flex items-center justify-center gap-2"
+        >
+          <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          Check Warranty
+        </button>
+
+        <!-- Save to Compare Mini-Form -->
+        <div class="pt-4 border-t border-slate-100 space-y-2.5">
+          <label for="compareNote" class="block text-xs font-semibold uppercase tracking-wider text-slate-500">Save to Compare <span class="normal-case font-normal text-slate-400">(optional note/price)</span></label>
+          <input
+            type="text"
+            id="compareNote"
+            placeholder="e.g. €18,000 – Groningen dealer"
+            class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none transition"
+          />
+          <button
+            type="button"
+            id="saveCompareBtn"
+            class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-sm font-semibold shadow-sm transition flex items-center justify-center gap-2"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            Save Car to Compare
+          </button>
+          <p id="saveFeedback" class="text-xs text-emerald-600 font-medium hidden text-center">Saved to comparison list below!</p>
+        </div>
+      </section>
+
+      <!-- RESULTS PANEL -->
+      <section class="lg:col-span-8 space-y-5">
+
+        <!-- Prominent Overall Verdict Banner -->
+        <div id="verdictBanner" class="rounded-2xl p-5 sm:p-6 text-white shadow-sm border transition-all duration-300 bg-slate-900 border-slate-800">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div class="space-y-1.5">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span id="verdictPill" class="px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">Active</span>
+                <span id="verdictVehicleLabel" class="text-xs text-slate-300 font-medium">Kia (e-Niro, Niro EV, EV6) · Jun 2021 · 100,000 km</span>
+              </div>
+              <h2 id="verdictTitle" class="text-xl sm:text-2xl font-extrabold tracking-tight">Active Factory Coverage</h2>
+              <p id="verdictSubtitle" class="text-sm text-slate-300 leading-relaxed"></p>
+            </div>
+            <div class="flex sm:flex-col gap-3 sm:gap-1.5 shrink-0 sm:text-right border-t sm:border-t-0 pt-3 sm:pt-0 border-white/10">
+              <div>
+                <div class="text-[11px] uppercase tracking-wider text-slate-400">Basic</div>
+                <div id="verdictBasicSummary" class="text-sm font-bold text-white">—</div>
+              </div>
+              <div>
+                <div class="text-[11px] uppercase tracking-wider text-slate-400">Battery</div>
+                <div id="verdictBatterySummary" class="text-sm font-bold text-white">—</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 Individual Warranty Breakdown Cards -->
+        <div id="warrantyCardsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Populated dynamically via JS -->
+        </div>
+
+        <!-- Brand-Specific NL Buyer Checklist & Caveats -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-3">
+          <div class="flex items-center gap-2">
+            <div class="w-7 h-7 rounded-lg bg-slate-100 flex items-center justify-center">
+              <svg class="w-4 h-4 text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+              </svg>
+            </div>
+            <h3 class="text-sm sm:text-base font-bold text-slate-900">NL Buyer Checklist & Brand Caveats</h3>
+          </div>
+          <ul id="caveatsList" class="space-y-2 text-sm text-slate-600">
+            <!-- Populated dynamically via JS -->
+          </ul>
+        </div>
+      </section>
+    </div>
+
+    <!-- SAVED COMPARISON TABLE -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Saved Cars Comparison <span id="savedCountBadge" class="ml-1.5 px-2 py-0.5 text-xs font-semibold rounded-full bg-slate-100 text-slate-700">0</span></h3>
+          <p class="text-xs text-slate-500">Stored locally in your browser so you can compare listings side-by-side while shopping.</p>
+        </div>
+        <button
+          type="button"
+          id="clearAllSavedBtn"
+          class="text-xs font-semibold text-rose-600 hover:text-rose-700 hover:bg-rose-50 px-3 py-1.5 rounded-lg transition self-start sm:self-auto hidden"
+        >
+          Clear All
+        </button>
+      </div>
+
+      <div id="compareEmptyState" class="text-center py-8 px-4 rounded-xl bg-slate-50 border border-dashed border-slate-200">
+        <p class="text-sm text-slate-500">No cars saved yet. Check a listing above and click <strong>"Save Car to Compare"</strong>.</p>
+      </div>
+
+      <div id="compareTableWrapper" class="overflow-x-auto table-scroll hidden">
+        <table class="w-full text-left border-collapse min-w-[680px]">
+          <thead>
+            <tr class="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <th class="py-2.5 pr-4">Brand / Model</th>
+              <th class="py-2.5 px-3">Reg. Date</th>
+              <th class="py-2.5 px-3">Odometer</th>
+              <th class="py-2.5 px-3">Basic Status</th>
+              <th class="py-2.5 px-3">Battery Left</th>
+              <th class="py-2.5 px-3">Price / Note</th>
+              <th class="py-2.5 pl-3 text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody id="compareTableBody" class="divide-y divide-slate-100 text-sm">
+            <!-- Populated dynamically via JS -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Disclaimer Footer -->
+    <footer class="text-center text-xs text-slate-500 pb-6 px-4 max-w-4xl mx-auto leading-relaxed">
+      <strong>Disclaimer:</strong> Warranty terms shown are based on standard European/Dutch manufacturer policies for privately owned vehicles and serve as an indicative buyer aid. Always verify the exact first registration date (<em>datum eerste toelating</em>), service booklet maintenance stamps, factory extensions, and import status (NAP/RDW) directly with the dealer before purchasing.
+    </footer>
+
+  </main>
+
+  <script>
+    // Built-in EU / NL Manufacturer Warranty Database
+    const WARRANTY_DB = [
+      {
+        id: 'kia',
+        label: 'Kia (e-Niro, Niro EV, EV6)',
+        keywords: 'kia e-niro niro ev ev6 soul',
+        basic: { years: 7, km: 150000, label: 'Basic / Bumper-to-Bumper' },
+        battery: { years: 7, km: 150000, soh: '70% SoH', label: 'High-Voltage Battery' },
+        drivetrain: { years: 7, km: 150000, label: 'Powertrain / Drive Unit' },
+        corrosion: { years: 12, km: null, label: 'Anti-Corrosion' },
+        notes: [
+          'Strict servicing rule: Kia requires on-time annual or every 15,000 km maintenance stamps to keep the 7-year factory warranty valid.',
+          'Listen for a faint ticking/clicking noise under light acceleration or regen (known reduction gearbox bearing wear on higher-mileage e-Niros).'
+        ]
+      },
+      {
+        id: 'hyundai',
+        label: 'Hyundai (Kona Electric, Ioniq Electric, Ioniq 5)',
+        keywords: 'hyundai kona ioniq 5 6 electric',
+        basic: { years: 5, km: null, label: 'Basic / Bumper-to-Bumper' },
+        battery: { years: 8, km: 160000, soh: '70% SoH', label: 'High-Voltage Battery' },
+        drivetrain: { years: 5, km: null, label: 'Powertrain / Drive Unit' },
+        corrosion: { years: 12, km: null, label: 'Anti-Corrosion' },
+        notes: [
+          'Pre-2020 Hyundai Kona / Ioniq Electric models often carry an 8 yr / 200,000 km battery warranty — verify exact terms on the Dutch registration date.',
+          'Check annual dealer maintenance stamps and confirm 3-phase 11 kW AC charging on 2020+ models.'
+        ]
+      },
+      {
+        id: 'tesla_sr',
+        label: 'Tesla (Model 3 / Y Standard Range RWD)',
+        keywords: 'tesla model 3 y sr rwd standard range lfp',
+        basic: { years: 4, km: 80000, label: 'Basic / Bumper-to-Bumper' },
+        battery: { years: 8, km: 160000, soh: '70% SoH', label: 'Battery & Drive Unit' },
+        drivetrain: { years: 8, km: 160000, label: 'Powertrain / Drive Unit' },
+        corrosion: { years: 12, km: null, label: 'Anti-Corrosion' },
+        notes: [
+          'Late-2021+ Model 3 RWD models typically feature the durable LFP battery (can be charged to 100% regularly).',
+          'Inspect front upper control arms and brake discs for surface rust during the test drive.'
+        ]
+      },
+      {
+        id: 'tesla_lr',
+        label: 'Tesla (Model 3 / Y Long Range & Performance)',
+        keywords: 'tesla model 3 y lr long range performance awd',
+        basic: { years: 4, km: 80000, label: 'Basic / Bumper-to-Bumper' },
+        battery: { years: 8, km: 192000, soh: '70% SoH', label: 'Battery & Drive Unit' },
+        drivetrain: { years: 8, km: 192000, label: 'Powertrain / Drive Unit' },
+        corrosion: { years: 12, km: null, label: 'Anti-Corrosion' },
+        notes: [
+          'Long Range and Performance variants enjoy a higher 192,000 km battery & drive unit warranty cap.',
+          'Check DC fast-charging history ratio and test suspension bushings on speed bumps.'
+        ]
+      },
+      {
+        id: 'vw',
+        label: 'Volkswagen (ID.3, ID.4, e-Golf)',
+        keywords: 'volkswagen vw id.3 id3 id.4 id4 e-golf egolf',
+        basic: { years: 2, km: null, label: 'Basic / Bumper-to-Bumper' },
+        battery: { years: 8, km: 160000, soh: '70% SoH', label: 'High-Voltage Battery' },
+        drivetrain: { years: 2, km: null, label: 'Powertrain / Drive Unit' },
+        corrosion: { years: 12, km: null, label: 'Anti-Corrosion' },
+        notes: [
+          'Note: Some Dutch ex-lease or dealer-sold VWs carry an extended 2–4 year factory/dealer package — check the invoice.',
+          'For ID.3 / ID.4, verify ID.Software 3.2+ is installed for optimal charging curves and pre-conditioning.'
+        ]
+      },
+      {
+        id: 'mg',
+        label: 'MG (MG4, ZS EV)',
+        keywords: 'mg mg4 zs ev marvel',
+        basic: { years: 7, km: 150000, label: 'Basic / Bumper-to-Bumper' },
+        battery: { years: 7, km: 150000, soh: '70% SoH', label: 'High-Voltage Battery' },
+        drivetrain: { years: 7, km: 150000, label: 'Powertrain / Drive Unit' },
+        corrosion: { years: 7, km: null, label: 'Anti-Corrosion' },
+        notes: [
+          'MG offers a strong 7 yr / 150,000 km factory warranty, including 7 years of anti-perforation coverage.',
+          'Ensure annual MG dealer servicing is documented to preserve full warranty transferability.'
+        ]
+      },
+      {
+        id: 'peugeot',
+        label: 'Peugeot (e-208, e-2008)',
+        keywords: 'peugeot e-208 e208 e-2008 e2008 stellantis',
+        basic: { years: 2, km: null, label: 'Basic / Bumper-to-Bumper' },
+        battery: { years: 8, km: 160000, soh: '70% SoH', label: 'High-Voltage Battery' },
+        drivetrain: { years: 2, km: null, label: 'Powertrain / Drive Unit' },
+        corrosion: { years: 12, km: null, label: 'Anti-Corrosion' },
+        notes: [
+          'Verify the car is equipped with the optional 11 kW 3-phase onboard charger (OBC) for Dutch public street posts.',
+          'Check for any completed recalls or software updates on the onboard charger and AC compressor.'
+        ]
+      },
+      {
+        id: 'opel',
+        label: 'Opel (Corsa-e, Mokka-e)',
+        keywords: 'opel corsa-e corsae mokka-e mokke stellantis',
+        basic: { years: 2, km: null, label: 'Basic / Bumper-to-Bumper' },
+        battery: { years: 8, km: 160000, soh: '70% SoH', label: 'High-Voltage Battery' },
+        drivetrain: { years: 2, km: null, label: 'Powertrain / Drive Unit' },
+        corrosion: { years: 12, km: null, label: 'Anti-Corrosion' },
+        notes: [
+          'Shares Stellantis e-CMP hardware with Peugeot — confirm 11 kW 3-phase AC charger presence.',
+          'Look for documented servicing history to ensure smooth battery warranty claims.'
+        ]
+      },
+      {
+        id: 'citroen',
+        label: 'Citroën (ë-C4, ë-C3)',
+        keywords: 'citroen e-c4 ec4 e-c3 ec3 stellantis',
+        basic: { years: 2, km: null, label: 'Basic / Bumper-to-Bumper' },
+        battery: { years: 8, km: 160000, soh: '70% SoH', label: 'High-Voltage Battery' },
+        drivetrain: { years: 2, km: null, label: 'Powertrain / Drive Unit' },
+        corrosion: { years: 12, km: null, label: 'Anti-Corrosion' },
+        notes: [
+          'Check whether the 11 kW 3-phase onboard charger is fitted (many base Dutch imports are 1-phase 7.4 kW).',
+          'Because basic warranty is 2 years, look for BOVAG 12-month dealer warranty when buying used.'
+        ]
+      },
+      {
+        id: 'renault',
+        label: 'Renault (Mégane E-Tech, Zoe)',
+        keywords: 'renault megane e-tech zoe twingo',
+        basic: { years: 2, km: null, label: 'Basic / Bumper-to-Bumper' },
+        battery: { years: 8, km: 160000, soh: '66%–70% SoH', label: 'High-Voltage Battery' },
+        drivetrain: { years: 2, km: null, label: 'Powertrain / Drive Unit' },
+        corrosion: { years: 12, km: null, label: 'Anti-Corrosion' },
+        notes: [
+          'Early Renault Zoe models may have a leased battery ("huurbatterij") instead of an owned battery — always verify "koopaccu".',
+          'Mégane E-Tech EV60 models hold a 70% SoH guarantee; Zoe ZE40/ZE50 terms vary between 66% and 70%.'
+        ]
+      },
+      {
+        id: 'cupra',
+        label: 'Cupra (Born)',
+        keywords: 'cupra born vw meb',
+        basic: { years: 2, km: null, label: 'Basic / Bumper-to-Bumper' },
+        battery: { years: 8, km: 160000, soh: '70% SoH', label: 'High-Voltage Battery' },
+        drivetrain: { years: 2, km: null, label: 'Powertrain / Drive Unit' },
+        corrosion: { years: 12, km: null, label: 'Anti-Corrosion' },
+        notes: [
+          'Built on the VW MEB platform — check if an extended 4-year NL factory/dealer warranty package was originally purchased.',
+          'Confirm infotainment software is updated to version 3.2 or newer.'
+        ]
+      },
+      {
+        id: 'skoda',
+        label: 'Škoda (Enyaq)',
+        keywords: 'skoda enyaq vw meb',
+        basic: { years: 2, km: null, label: 'Basic / Bumper-to-Bumper' },
+        battery: { years: 8, km: 160000, soh: '70% SoH', label: 'High-Voltage Battery' },
+        drivetrain: { years: 2, km: null, label: 'Powertrain / Drive Unit' },
+        corrosion: { years: 12, km: null, label: 'Anti-Corrosion' },
+        notes: [
+          'Shares MEB hardware with VW ID.4 — verify software version and check if DC fast-charge speed upgrade is active.',
+          'Note: Enyaq curb weights sit higher in Dutch MRB road tax brackets than compact crossovers.'
+        ]
+      },
+      {
+        id: 'nissan',
+        label: 'Nissan (Leaf, Ariya)',
+        keywords: 'nissan leaf ariya',
+        basic: { years: 3, km: 100000, label: 'Basic / Bumper-to-Bumper' },
+        battery: { years: 8, km: 160000, soh: 'Capacity threshold', label: 'High-Voltage Battery' },
+        drivetrain: { years: 3, km: 100000, label: 'Powertrain / Drive Unit' },
+        corrosion: { years: 12, km: null, label: 'Anti-Corrosion' },
+        notes: [
+          'Caution on Leaf: uses the legacy CHAdeMO fast-charge port, which is being phased out across European networks.',
+          'Leaf packs are passively cooled — an independent Aviloo/OBD-II battery health test is strongly recommended.'
+        ]
+      },
+      {
+        id: 'polestar',
+        label: 'Polestar (Polestar 2)',
+        keywords: 'polestar 2',
+        basic: { years: 2, km: null, label: 'Basic / Bumper-to-Bumper' },
+        battery: { years: 8, km: 160000, soh: '70% SoH', label: 'High-Voltage Battery' },
+        drivetrain: { years: 2, km: null, label: 'Powertrain / Drive Unit' },
+        corrosion: { years: 12, km: null, label: 'Anti-Corrosion' },
+        notes: [
+          'Confirm all OTA software updates are current and inspect rear axle wheel bearings/top mounts on test drive.',
+          'Check exact weight class for Dutch MRB road tax, as Dual Motor models are heavier.'
+        ]
+      },
+      {
+        id: 'bmw',
+        label: 'BMW (i3, iX1, i4)',
+        keywords: 'bmw i3 ix1 i4',
+        basic: { years: 3, km: null, label: 'Basic / Bumper-to-Bumper' },
+        battery: { years: 8, km: 160000, soh: '70% SoH', label: 'High-Voltage Battery' },
+        drivetrain: { years: 3, km: null, label: 'Powertrain / Drive Unit' },
+        corrosion: { years: 12, km: null, label: 'Anti-Corrosion' },
+        notes: [
+          'Early BMW i3 (60Ah & 94Ah) models carry an 8 yr / 100,000 km battery warranty instead of 160,000 km.',
+          'Verify BMW dealer servicing history and check tire tread depth (narrow i3 tires wear quickly).'
+        ]
+      },
+      {
+        id: 'mini',
+        label: 'Mini (Cooper SE)',
+        keywords: 'mini cooper se electric',
+        basic: { years: 3, km: null, label: 'Basic / Bumper-to-Bumper' },
+        battery: { years: 8, km: 160000, soh: '70% SoH', label: 'High-Voltage Battery' },
+        drivetrain: { years: 3, km: null, label: 'Powertrain / Drive Unit' },
+        corrosion: { years: 12, km: null, label: 'Anti-Corrosion' },
+        notes: [
+          'Smaller battery pack means more charge cycles per 100k km — always request an independent SoH diagnostic test.',
+          'Verify Dutch MRB benefit from the Cooper SE’s lightweight curb weight.'
+        ]
+      },
+      {
+        id: 'volvo',
+        label: 'Volvo (EX30, XC40 Recharge)',
+        keywords: 'volvo ex30 xc40 recharge c40',
+        basic: { years: 2, km: null, label: 'Basic / Bumper-to-Bumper' },
+        battery: { years: 8, km: 160000, soh: '70% SoH', label: 'High-Voltage Battery' },
+        drivetrain: { years: 2, km: null, label: 'Powertrain / Drive Unit' },
+        corrosion: { years: 12, km: null, label: 'Anti-Corrosion' },
+        notes: [
+          'Some Volvo trims/markets include 3 yr / 100,000 km basic warranty — verify exact coverage on the vehicle’s Volvo record.',
+          'XC40 Recharge models are relatively heavy; check Dutch MRB weight tier before buying.'
+        ]
+      }
+    ];
+
+    const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const STORAGE_KEY = 'ev_warranty_checker_saved_v1';
+
+    // Reference current date from browser
+    const NOW = new Date();
+    const CURRENT_YEAR = NOW.getFullYear();
+    const CURRENT_MONTH = NOW.getMonth(); // 0-indexed
+
+    // DOM Elements
+    const referenceDateLabel = document.getElementById('referenceDateLabel');
+    const brandSearch = document.getElementById('brandSearch');
+    const brandSelect = document.getElementById('brandSelect');
+    const regYear = document.getElementById('regYear');
+    const regMonth = document.getElementById('regMonth');
+    const mileageInput = document.getElementById('mileageInput');
+    const mileageFormatted = document.getElementById('mileageFormatted');
+    const checkBtn = document.getElementById('checkBtn');
+    const saveCompareBtn = document.getElementById('saveCompareBtn');
+    const compareNote = document.getElementById('compareNote');
+    const saveFeedback = document.getElementById('saveFeedback');
+
+    const verdictBanner = document.getElementById('verdictBanner');
+    const verdictPill = document.getElementById('verdictPill');
+    const verdictVehicleLabel = document.getElementById('verdictVehicleLabel');
+    const verdictTitle = document.getElementById('verdictTitle');
+    const verdictSubtitle = document.getElementById('verdictSubtitle');
+    const verdictBasicSummary = document.getElementById('verdictBasicSummary');
+    const verdictBatterySummary = document.getElementById('verdictBatterySummary');
+    const warrantyCardsGrid = document.getElementById('warrantyCardsGrid');
+    const caveatsList = document.getElementById('caveatsList');
+
+    const savedCountBadge = document.getElementById('savedCountBadge');
+    const clearAllSavedBtn = document.getElementById('clearAllSavedBtn');
+    const compareEmptyState = document.getElementById('compareEmptyState');
+    const compareTableWrapper = document.getElementById('compareTableWrapper');
+    const compareTableBody = document.getElementById('compareTableBody');
+
+    function initControls() {
+      referenceDateLabel.textContent = `${MONTHS[CURRENT_MONTH]} ${CURRENT_YEAR}`;
+
+      populateBrands('');
+
+      // Populate years 2015 - 2026
+      for (let y = 2026; y >= 2015; y--) {
+        const opt = document.createElement('option');
+        opt.value = y;
+        opt.textContent = y;
+        if (y === 2021) opt.selected = true;
+        regYear.appendChild(opt);
+      }
+
+      // Populate months (default June for mid-year estimate)
+      MONTHS.forEach((m, idx) => {
+        const opt = document.createElement('option');
+        opt.value = idx;
+        opt.textContent = m;
+        if (idx === 5) opt.selected = true;
+        regMonth.appendChild(opt);
+      });
+
+      // Events
+      brandSearch.addEventListener('input', () => {
+        const currentVal = brandSelect.value;
+        populateBrands(brandSearch.value.trim().toLowerCase(), currentVal);
+        calculateAndRender();
+      });
+
+      brandSelect.addEventListener('change', calculateAndRender);
+      regYear.addEventListener('change', calculateAndRender);
+      regMonth.addEventListener('change', calculateAndRender);
+      mileageInput.addEventListener('input', () => {
+        updateMileageDisplay();
+        calculateAndRender();
+      });
+
+      document.querySelectorAll('.km-preset').forEach(btn => {
+        btn.addEventListener('click', () => {
+          mileageInput.value = btn.dataset.km;
+          updateMileageDisplay();
+          calculateAndRender();
+        });
+      });
+
+      checkBtn.addEventListener('click', () => {
+        calculateAndRender();
+        verdictBanner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
+
+      saveCompareBtn.addEventListener('click', saveCurrentToCompare);
+      clearAllSavedBtn.addEventListener('click', clearAllSaved);
+
+      updateMileageDisplay();
+      calculateAndRender();
+      renderSavedTable();
+    }
+
+    function populateBrands(filterText, preserveId = 'kia') {
+      brandSelect.innerHTML = '';
+      const filtered = WARRANTY_DB.filter(item =>
+        !filterText ||
+        item.label.toLowerCase().includes(filterText) ||
+        item.keywords.toLowerCase().includes(filterText)
+      );
+
+      if (filtered.length === 0) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = 'No matching brands';
+        brandSelect.appendChild(opt);
+        return;
+      }
+
+      let foundPreserve = false;
+      filtered.forEach(item => {
+        const opt = document.createElement('option');
+        opt.value = item.id;
+        opt.textContent = item.label;
+        if (item.id === preserveId) {
+          opt.selected = true;
+          foundPreserve = true;
+        }
+        brandSelect.appendChild(opt);
+      });
+
+      if (!foundPreserve) {
+        brandSelect.selectedIndex = 0;
+      }
+    }
+
+    function updateMileageDisplay() {
+      const val = Math.max(0, parseInt(mileageInput.value, 10) || 0);
+      mileageFormatted.textContent = `${val.toLocaleString('en-US')} km`;
+    }
+
+    function formatMonthsDiff(totalMonths) {
+      const abs = Math.abs(Math.round(totalMonths));
+      const yrs = Math.floor(abs / 12);
+      const mos = abs % 12;
+      const parts = [];
+      if (yrs > 0) parts.push(`${yrs} yr${yrs > 1 ? 's' : ''}`);
+      if (mos > 0 || yrs === 0) parts.push(`${mos} mo${mos !== 1 ? 's' : ''}`);
+      return parts.join(' ');
+    }
+
+    function evaluateComponent(spec, year, month, currentKm) {
+      const startMonths = year * 12 + month;
+      const nowMonths = CURRENT_YEAR * 12 + CURRENT_MONTH;
+      const expiryMonthsTotal = startMonths + spec.years * 12;
+
+      const expiryYear = Math.floor(expiryMonthsTotal / 12);
+      const expiryMonthIdx = expiryMonthsTotal % 12;
+      const expiryDateStr = `${MONTHS[expiryMonthIdx]} ${expiryYear}`;
+
+      const totalAllowedMonths = spec.years * 12;
+      const usedMonths = Math.max(0, nowMonths - startMonths);
+      const remainingMonths = expiryMonthsTotal - nowMonths;
+      const timeUsedPct = Math.min(100, Math.max(0, (usedMonths / totalAllowedMonths) * 100));
+
+      const hasKmLimit = spec.km !== null && spec.km > 0;
+      const remainingKm = hasKmLimit ? spec.km - currentKm : null;
+      const kmUsedPct = hasKmLimit ? Math.min(100, Math.max(0, (currentKm / spec.km) * 100)) : 0;
+
+      const timeExpired = remainingMonths <= 0;
+      const kmExpired = hasKmLimit && remainingKm <= 0;
+
+      let status = 'ACTIVE';
+      if (timeExpired || kmExpired) {
+        status = 'EXPIRED';
+      } else if (remainingMonths < 12 || (hasKmLimit && remainingKm < 15000)) {
+        status = 'EXPIRING';
+      }
+
+      // Limiting factor
+      let limitingFactor = 'Time';
+      if (hasKmLimit) {
+        limitingFactor = kmUsedPct >= timeUsedPct ? 'Mileage' : 'Time';
+      }
+
+      return {
+        label: spec.label,
+        soh: spec.soh || null,
+        yearsLimit: spec.years,
+        kmLimit: spec.km,
+        expiryDateStr,
+        remainingMonths,
+        remainingKm,
+        hasKmLimit,
+        timeUsedPct: Math.round(timeUsedPct),
+        kmUsedPct: Math.round(kmUsedPct),
+        status,
+        limitingFactor,
+        timeExpired,
+        kmExpired
+      };
+    }
+
+    function calculateAndRender() {
+      const brandId = brandSelect.value;
+      const brand = WARRANTY_DB.find(b => b.id === brandId) || WARRANTY_DB[0];
+      const year = parseInt(regYear.value, 10) || 2021;
+      const month = parseInt(regMonth.value, 10) || 0;
+      const currentKm = Math.max(0, parseInt(mileageInput.value, 10) || 0);
+
+      const basic = evaluateComponent(brand.basic, year, month, currentKm);
+      const battery = evaluateComponent(brand.battery, year, month, currentKm);
+      const drivetrain = evaluateComponent(brand.drivetrain, year, month, currentKm);
+      const corrosion = evaluateComponent(brand.corrosion, year, month, currentKm);
+
+      // Update overall verdict banner
+      verdictVehicleLabel.textContent = `${brand.label} · ${MONTHS[month]} ${year} · ${currentKm.toLocaleString('en-US')} km`;
+
+      const basicActive = basic.status !== 'EXPIRED';
+      const batteryActive = battery.status !== 'EXPIRED';
+
+      verdictBanner.className = 'rounded-2xl p-5 sm:p-6 text-white shadow-sm border transition-all duration-300';
+      if (basicActive && batteryActive) {
+        verdictBanner.classList.add('bg-emerald-900', 'border-emerald-700');
+        verdictPill.className = 'px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-400/40';
+        verdictPill.textContent = (basic.status === 'EXPIRING' || battery.status === 'EXPIRING') ? 'Active · Expiring Soon' : 'Active Factory Coverage';
+        verdictTitle.textContent = 'Full Factory Coverage Active';
+        verdictSubtitle.textContent = `Both Basic (${formatMonthsDiff(basic.remainingMonths)} left) and High-Voltage Battery (${formatMonthsDiff(battery.remainingMonths)} left) warranties remain active based on standard terms.`;
+      } else if (!basicActive && batteryActive) {
+        verdictBanner.classList.add('bg-slate-900', 'border-amber-500/50');
+        verdictPill.className = 'px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider rounded-full bg-amber-400/20 text-amber-200 border border-amber-400/40';
+        verdictPill.textContent = 'Battery Warranty Only';
+        verdictTitle.textContent = 'Battery Coverage Still Active';
+        verdictSubtitle.textContent = `The Basic bumper-to-bumper warranty has expired, but the High-Voltage Battery remains covered until ${battery.expiryDateStr}${battery.hasKmLimit ? ` or ${battery.kmLimit.toLocaleString('en-US')} km` : ''}.`;
+      } else {
+        verdictBanner.classList.add('bg-rose-950', 'border-rose-800');
+        verdictPill.className = 'px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider rounded-full bg-rose-400/20 text-rose-200 border border-rose-400/40';
+        verdictPill.textContent = 'Warranty Expired';
+        verdictTitle.textContent = 'Factory Warranty Expired';
+        verdictSubtitle.textContent = `Both standard Basic and High-Voltage Battery factory warranties have exceeded their time or mileage limits. Ask for BOVAG 12-month dealer warranty and an Aviloo SoH report.`;
+      }
+
+      verdictBasicSummary.textContent = basic.status === 'EXPIRED' ? 'Expired' : formatMonthsDiff(basic.remainingMonths);
+      verdictBasicSummary.className = `text-sm font-bold ${basic.status === 'ACTIVE' ? 'text-emerald-300' : basic.status === 'EXPIRING' ? 'text-amber-300' : 'text-rose-300'}`;
+
+      verdictBatterySummary.textContent = battery.status === 'EXPIRED' ? 'Expired' : `${formatMonthsDiff(battery.remainingMonths)}${battery.hasKmLimit ? ` / ${(battery.remainingKm / 1000).toFixed(0)}k km` : ''}`;
+      verdictBatterySummary.className = `text-sm font-bold ${battery.status === 'ACTIVE' ? 'text-emerald-300' : battery.status === 'EXPIRING' ? 'text-amber-300' : 'text-rose-300'}`;
+
+      // Render 4 breakdown cards
+      const items = [basic, battery, drivetrain, corrosion];
+      warrantyCardsGrid.innerHTML = items.map(renderWarrantyCard).join('');
+
+      // Render NL Buyer Checklist & Brand Caveats
+      const caveats = [...brand.notes];
+      if (!basicActive) {
+        caveats.push('Basic factory warranty expired: prioritize buying from an RDW-recognized dealer offering 12-month BOVAG-garantie.');
+      }
+      caveats.push('Always request an independent battery State of Health (SoH) certificate (e.g., Aviloo) before signing — odometer alone does not reveal cell aging.');
+
+      caveatsList.innerHTML = caveats.map(text => `
+        <li class="flex items-start gap-2.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mt-2 shrink-0"></span>
+          <span>${text}</span>
+        </li>
+      `).join('');
+    }
+
+    function renderWarrantyCard(c) {
+      let badgeClasses = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+      let badgeText = 'ACTIVE';
+      let barColor = 'bg-emerald-500';
+      let cardBorder = 'border-slate-200';
+
+      if (c.status === 'EXPIRING') {
+        badgeClasses = 'bg-amber-50 text-amber-700 border-amber-200';
+        badgeText = 'EXPIRING SOON';
+        barColor = 'bg-amber-500';
+        cardBorder = 'border-amber-200';
+      } else if (c.status === 'EXPIRED') {
+        badgeClasses = 'bg-rose-50 text-rose-700 border-rose-200';
+        badgeText = 'EXPIRED';
+        barColor = 'bg-rose-500';
+        cardBorder = 'border-rose-200/80';
+      }
+
+      const timeText = c.timeExpired
+        ? `Expired ${formatMonthsDiff(c.remainingMonths)} ago`
+        : `${formatMonthsDiff(c.remainingMonths)} left`;
+
+      const kmText = !c.hasKmLimit
+        ? 'Unlimited km'
+        : c.kmExpired
+          ? `Exceeded by ${Math.abs(c.remainingKm).toLocaleString('en-US')} km`
+          : `${c.remainingKm.toLocaleString('en-US')} km left`;
+
+      return `
+        <div class="bg-white rounded-2xl shadow-sm border ${cardBorder} p-5 space-y-4 flex flex-col justify-between">
+          <div class="space-y-1.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h4 class="text-sm font-bold text-slate-900 leading-snug">${c.label}</h4>
+                <p class="text-[11px] text-slate-500">Limit: ${c.yearsLimit} yrs${c.hasKmLimit ? ` / ${c.kmLimit.toLocaleString('en-US')} km` : ' / Unlimited km'}${c.soh ? ` · ${c.soh}` : ''}</p>
+              </div>
+              <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full border shrink-0 ${badgeClasses}">${badgeText}</span>
+            </div>
+          </div>
+
+          <div class="space-y-3">
+            <!-- Time Remaining Bar -->
+            <div class="space-y-1">
+              <div class="flex justify-between text-xs">
+                <span class="text-slate-500 font-medium">Time <span class="text-slate-400">(${c.expiryDateStr})</span></span>
+                <span class="font-semibold ${c.timeExpired ? 'text-rose-600' : 'text-slate-800'}">${timeText}</span>
+              </div>
+              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full rounded-full progress-bar-fill ${c.timeExpired ? 'bg-rose-500' : barColor}" style="width: ${c.timeUsedPct}%"></div>
+              </div>
+            </div>
+
+            <!-- Mileage Remaining Bar -->
+            <div class="space-y-1">
+              <div class="flex justify-between text-xs">
+                <span class="text-slate-500 font-medium">Mileage</span>
+                <span class="font-semibold ${c.kmExpired ? 'text-rose-600' : 'text-slate-800'}">${kmText}</span>
+              </div>
+              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full rounded-full progress-bar-fill ${!c.hasKmLimit ? 'bg-emerald-300' : c.kmExpired ? 'bg-rose-500' : barColor}" style="width: ${c.hasKmLimit ? c.kmUsedPct : 10}%"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+            <span>Limiting factor: <strong class="text-slate-700">${c.limitingFactor}</strong></span>
+            <span>${c.timeUsedPct}% time${c.hasKmLimit ? ` · ${c.kmUsedPct}% km` : ''}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    // LocalStorage Compare Logic
+    function getSavedCars() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+      } catch {
+        return [];
+      }
+    }
+
+    function setSavedCars(list) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+      } catch (e) {
+        // Ignore storage errors in restricted contexts
+      }
+    }
+
+    function saveCurrentToCompare() {
+      const brand = WARRANTY_DB.find(b => b.id === brandSelect.value) || WARRANTY_DB[0];
+      const year = parseInt(regYear.value, 10) || 2021;
+      const month = parseInt(regMonth.value, 10) || 0;
+      const currentKm = Math.max(0, parseInt(mileageInput.value, 10) || 0);
+      const note = compareNote.value.trim() || '—';
+
+      const basic = evaluateComponent(brand.basic, year, month, currentKm);
+      const battery = evaluateComponent(brand.battery, year, month, currentKm);
+
+      const entry = {
+        id: Date.now().toString(),
+        brandLabel: brand.label.split(' (')[0],
+        fullLabel: brand.label,
+        regStr: `${MONTHS[month]} ${year}`,
+        km: currentKm,
+        basicStatus: basic.status,
+        basicText: basic.status === 'EXPIRED' ? 'Expired' : `${formatMonthsDiff(basic.remainingMonths)} left`,
+        batteryStatus: battery.status,
+        batteryText: battery.status === 'EXPIRED' ? 'Expired' : `${formatMonthsDiff(battery.remainingMonths)}${battery.hasKmLimit ? ` / ${(battery.remainingKm / 1000).toFixed(0)}k km` : ''}`,
+        note
+      };
+
+      const saved = getSavedCars();
+      saved.unshift(entry);
+      setSavedCars(saved);
+      compareNote.value = '';
+      renderSavedTable();
+
+      saveFeedback.classList.remove('hidden');
+      setTimeout(() => saveFeedback.classList.add('hidden'), 2500);
+    }
+
+    function deleteSavedCar(id) {
+      const updated = getSavedCars().filter(item => item.id !== id);
+      setSavedCars(updated);
+      renderSavedTable();
+    }
+
+    function clearAllSaved() {
+      setSavedCars([]);
+      renderSavedTable();
+    }
+
+    function statusChip(status, text) {
+      const cls = status === 'ACTIVE'
+        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+        : status === 'EXPIRING'
+          ? 'bg-amber-50 text-amber-700 border-amber-200'
+          : 'bg-rose-50 text-rose-700 border-rose-200';
+      return `<span class="inline-flex px-2 py-0.5 text-xs font-semibold rounded-full border ${cls}">${text}</span>`;
+    }
+
+    function renderSavedTable() {
+      const saved = getSavedCars();
+      savedCountBadge.textContent = saved.length;
+
+      if (saved.length === 0) {
+        compareEmptyState.classList.remove('hidden');
+        compareTableWrapper.classList.add('hidden');
+        clearAllSavedBtn.classList.add('hidden');
+        return;
+      }
+
+      compareEmptyState.classList.add('hidden');
+      compareTableWrapper.classList.remove('hidden');
+      clearAllSavedBtn.classList.remove('hidden');
+
+      compareTableBody.innerHTML = saved.map(car => `
+        <tr class="hover:bg-slate-50/80 transition">
+          <td class="py-3 pr-4 font-semibold text-slate-900">${car.brandLabel}</td>
+          <td class="py-3 px-3 text-slate-600">${car.regStr}</td>
+          <td class="py-3 px-3 text-slate-700 font-medium">${car.km.toLocaleString('en-US')} km</td>
+          <td class="py-3 px-3">${statusChip(car.basicStatus, car.basicText)}</td>
+          <td class="py-3 px-3">${statusChip(car.batteryStatus, car.batteryText)}</td>
+          <td class="py-3 px-3 text-slate-600 text-xs max-w-[200px] truncate" title="${car.note}">${car.note}</td>
+          <td class="py-3 pl-3 text-right">
+            <button type="button" onclick="deleteSavedCar('${car.id}')" class="text-xs font-semibold text-slate-400 hover:text-rose-600 px-2 py-1 rounded-lg hover:bg-rose-50 transition" title="Remove">
+              Delete
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    window.addEventListener('DOMContentLoaded', initControls);
+  </script>
+</body>
+</html>
